@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Can You Save $10,000 in 2027? | The 12-Month Money Game</title>
+<meta name="description" content="12 months. 12 money decisions. Can you hit $10,000 saved by December? Play free in 60 seconds.">
+<meta property="og:title" content="Can you save $10,000 in 2027?">
+<meta property="og:description" content="12 months, 12 money decisions. Play free in 60 seconds and share your score.">
+<meta property="og:image" content="og.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root{--g:#2bb673;--ink:#1f2a44;--soft:#e8f6ee;--bad:#e5484d}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f1ea;color:var(--ink);min-height:100vh;display:flex;justify-content:center}
+  main{width:100%;max-width:480px;padding:20px}
+  h1{font-size:1.7rem;margin:.3em 0}
+  .card{background:#fff;border-radius:18px;padding:20px;box-shadow:0 6px 24px #0001;margin:14px 0}
+  .stats{display:flex;justify-content:space-between;font-weight:700}
+  .bar{height:12px;background:var(--soft);border-radius:8px;overflow:hidden;margin-top:8px}
+  .bar i{display:block;height:100%;background:var(--g);width:0;transition:width .4s}
+  .month{color:var(--g);font-weight:800;letter-spacing:.05em;text-transform:uppercase;font-size:.85rem}
+  .event{font-size:1.15rem;margin:.5em 0 1em}
+  button{display:block;width:100%;padding:14px;margin:8px 0;border:0;border-radius:12px;font-size:1rem;font-weight:700;cursor:pointer;background:var(--soft);color:var(--ink);text-align:left}
+  button:hover{background:#d4efdf}
+  button.primary{background:var(--g);color:#fff;text-align:center}
+  .delta{font-weight:800}.plus{color:var(--g)}.minus{color:var(--bad)}
+  .big{font-size:3rem;font-weight:900;text-align:center;margin:.2em 0}
+  .share{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .share a{display:block;text-align:center;padding:12px;border-radius:12px;background:var(--ink);color:#fff;text-decoration:none;font-weight:700}
+  small{color:#7a847f}
+  #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>Can you save $10,000 in 2027?</h1>
+  <small>12 months · 12 decisions · 60 seconds</small>
+
+  <section id="start" class="card">
+    <p>You earn <b>$3,000/month</b> after tax. Bills take <b>$2,000</b>. Every month, life throws something at you.</p>
+    <p>Hit <b>$10,000</b> saved by December to win.</p>
+    <button class="primary" onclick="startGame()">Start January →</button>
+  </section>
+
+  <section id="game" class="card" hidden>
+    <div class="stats"><span id="m"></span><span id="s"></span></div>
+    <div class="bar"><i id="prog"></i></div>
+    <p class="month" id="mname"></p>
+    <p class="event" id="ev"></p>
+    <div id="choices"></div>
+    <p id="last"></p>
+  </section>
+
+  <section id="end" class="card" hidden>
+    <p class="month">December 31, 2027</p>
+    <div class="big" id="final"></div>
+    <p id="verdict" style="text-align:center;font-weight:700"></p>
+    <div class="share" id="share"></div>
+    <button onclick="copyScore()">📋 Copy my score</button>
+    <button class="primary" onclick="startGame()">Play again</button>
+    <p id="storeBox" hidden style="text-align:center"><a id="storeLink" href="#" target="_blank" rel="noopener"><b>Do it for real: get the 2027 Budget & Savings Planner →</b></a></p>
+  </section>
+
+  <small>A game for fun, not financial advice.</small>
+</main>
+<div id="toast">Copied!</div>
+<script>
+// Set this to your Gumroad/Payhip product URL once it exists; the button stays hidden until then.
+const STORE_URL = "";
+const GAME_URL = location.href.split("?")[0];
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const BASE = 1000; // income minus bills
+const EVENTS = [
+  ["Your friends book a ski weekend.", [["Go all in", -900], ["Day trip only", -250], ["Skip it, host a game night", -40]]],
+  ["Your phone screen cracks.", [["Buy the new flagship", -1100], ["Repair it", -180], ["Screen protector, live with it", -15]]],
+  ["Tax refund arrives: $1,200!", [["Shopping spree", 0], ["Save half", 600], ["Save it all", 1200]]],
+  ["A 'limited' sale on sneakers you love.", [["Buy two pairs", -320], ["Buy one", -160], ["48-hour rule, then skip", 0]]],
+  ["Car makes a weird noise.", [["Ignore it (risky)", "gamble"], ["Fix it now", -350], ["Use your sinking fund", -100]]],
+  ["Delivery apps are calling every night.", [["Order 5x a week", -500], ["Twice a week", -200], ["Meal prep Sundays", -60]]],
+  ["You get a $300/month raise!", [["Upgrade your lifestyle", 0], ["Save half", 150], ["Save all of it", 300]]],
+  ["Summer wedding season: 3 invites.", [["Attend all, new outfits", -1200], ["Attend all, rewear", -500], ["Attend one, send gifts", -250]]],
+  ["Subscription audit time.", [["Keep all 9", -120], ["Cancel 4", 0], ["Cancel 7, rotate the rest", 60]]],
+  ["Side hustle opportunity: weekend gigs.", [["No thanks", 0], ["A few weekends", 400], ["Every weekend", 800]]],
+  ["Black Friday deals everywhere.", [["Buy everything 'on sale'", -700], ["Only the list", -200], ["No-spend Friday", 0]]],
+  ["Holiday gifts for everyone.", [["Go big on credit", -1500], ["Budget $400", -400], ["Planned all year (sinking fund)", -100]]],
+];
+let month, saved, history;
+
+function fmt(n){return (n<0?"-$":"$")+Math.abs(Math.round(n)).toLocaleString()}
+function startGame(){month=0;saved=0;history=[];show("game");render()}
+function show(id){for(const s of ["start","game","end"])document.getElementById(s).hidden=s!==id}
+function render(){
+  const [text, opts] = EVENTS[month];
+  document.getElementById("m").textContent=`Month ${month+1}/12`;
+  document.getElementById("s").textContent=`Saved: ${fmt(saved)}`;
+  document.getElementById("prog").style.width=Math.max(0,Math.min(100,saved/100))+"%";
+  document.getElementById("mname").textContent=MONTHS[month];
+  document.getElementById("ev").textContent=text;
+  const box=document.getElementById("choices");box.innerHTML="";
+  opts.forEach(([label,val])=>{
+    const b=document.createElement("button");
+    b.textContent=label;
+    b.onclick=()=>choose(val,label);
+    box.appendChild(b);
+  });
+}
+function choose(val,label){
+  let d = val==="gamble" ? (Math.random()<0.5 ? 0 : -1400) : val;
+  const change = BASE + d;
+  saved += change;
+  history.push(change);
+  document.getElementById("last").innerHTML=`${label}: <span class="delta ${change>=0?"plus":"minus"}">${change>=0?"+":""}${fmt(change)}</span> this month`+(val==="gamble"?(d===0?" (got lucky!)":" (engine failed!)"):"");
+  month++;
+  if(month<12) render(); else finish();
+}
+function finish(){
+  show("end");
+  document.getElementById("final").textContent=fmt(saved);
+  const v = saved>=10000?"🏆 You hit $10K! Money master.":saved>=6000?"💪 Solid saver. So close!":saved>=2000?"🙂 Not bad, but December hurt.":"😬 2027 ate your wallet.";
+  document.getElementById("verdict").textContent=v;
+  const text=`I saved ${fmt(saved)} in the 2027 money game. ${saved>=10000?"🏆":""} Can you beat me?`;
+  const u=encodeURIComponent(GAME_URL), t=encodeURIComponent(text);
+  document.getElementById("share").innerHTML=
+    `<a target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text=${t}&url=${u}">Share on X</a>`+
+    `<a target="_blank" rel="noopener" href="https://www.threads.net/intent/post?text=${t}%20${u}">Threads</a>`+
+    `<a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${u}">Facebook</a>`+
+    `<a target="_blank" rel="noopener" href="https://www.reddit.com/submit?url=${u}&title=${t}">Reddit</a>`+
+    `<a target="_blank" rel="noopener" href="https://pinterest.com/pin/create/button/?url=${u}&description=${t}">Pinterest</a>`+
+    `<a target="_blank" rel="noopener" href="https://wa.me/?text=${t}%20${u}">WhatsApp</a>`;
+  window._shareText = text + " " + GAME_URL;
+  if(STORE_URL){document.getElementById("storeLink").href=STORE_URL;document.getElementById("storeBox").hidden=false}
+}
+function copyScore(){
+  navigator.clipboard.writeText(window._shareText).then(()=>{const e=document.getElementById("toast");e.style.display="block";setTimeout(()=>e.style.display="none",1500)});
+}
+</script>
+</body>
+</html>
